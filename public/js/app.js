@@ -1,0 +1,89 @@
+const $=s=>document.querySelector(s);
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const slug=s=>s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'');
+let I=[],popM=null,loaded=false,pg=1;const PER=24;
+let P={};
+let SITE={name:'Pink Archive',footer:'Images are shown with the permission of their owners. No adult content.',lic:'Shared with permission of the owner'};
+function applySite(){$('#siteName').textContent=SITE.name;$('#fName').textContent=SITE.name;$('#fText').textContent=SITE.footer;$('#fCopy').textContent='© '+new Date().getFullYear()+' '+SITE.name;route()}
+/* only bold, italic, breaks and https links are shown */
+function cleanFrag(html){const d=new DOMParser().parseFromString(html||'','text/html');
+ const walk=n=>{const f=document.createDocumentFragment();n.childNodes.forEach(c=>{
+  if(c.nodeType===3){f.append(c.textContent);return}if(c.nodeType!==1)return;
+  const t=c.tagName.toLowerCase(),k=walk(c);
+  if(t==='b'||t==='strong')f.append(el('b',{},k));else if(t==='i'||t==='em')f.append(el('i',{},k));
+  else if(t==='br')f.append(el('br'));
+  else if(t==='a'){const h=c.getAttribute('href')||'';f.append(/^https:\/\//i.test(h)?el('a',{href:h,target:'_blank',rel:'noopener noreferrer'},k):k)}
+  else if(t==='div'||t==='p')f.append(k,el('br'));else f.append(k)});return f};
+ return walk(d.body)}
+function route(){const h=location.hash.slice(1),pm=/^page-(\d+)$/.exec(h),m=null;pg=pm?Math.max(1,+pm[1]):1;const cn=h.startsWith('c-')?catName(h):null;
+ const sub=!!m||cn!==null;$('#home').hidden=sub;$('#page').hidden=!sub;
+ if(m)drawPage(m);else if(cn!==null)drawCat(cn);else{drawHome()}document.title=m?m.title+' – '+SITE.name:cn!==null?cn+' – '+SITE.name:SITE.name}
+const catHash=c=>'c-'+encodeURIComponent(c);
+const catTarget=c=>catHash(c);
+function catName(h){try{return decodeURIComponent(h.slice(2))}catch(e){return h.slice(2)}}
+const ICONS={"instagram": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><circle cx=\"17.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\"/></svg>", "youtube": "<svg viewBox=\"0 0 24 24\"><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"4.5\" fill=\"currentColor\"/><path d=\"M10 9l5 3-5 3z\" fill=\"#000\"/></svg>", "x": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 5l14 14M19 5L5 19\"/></svg>", "facebook": "<svg viewBox=\"0 0 24 24\"><path d=\"M14 8h3V4.5h-3A4 4 0 0 0 10 8.5V11H7v3.5h3V21h3.5v-6.5H17l.5-3.5h-4V8.8c0-.5.2-.8.5-.8z\" fill=\"currentColor\"/></svg>", "tiktok": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2 4.2 5 4.4\"/></svg>", "website": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18\"/></svg>"},NAMES={instagram:'Instagram',youtube:'YouTube',x:'X',facebook:'Facebook',tiktok:'TikTok',website:'Website'};
+function socials(c){const L=(P[c]||{}).links||{},k=Object.keys(NAMES).filter(n=>/^https:\/\//i.test(L[n]||''));
+ return k.length?[el('div',{className:'soc'},...k.map(n=>el('a',{href:L[n],target:'_blank',rel:'noopener noreferrer',title:NAMES[n],ariaLabel:NAMES[n]+' – '+c,innerHTML:ICONS[n]})))]:[]}
+function article(c){const body=cleanHTML(noSample((P[c]||{}).article));if(!body.textContent.trim())return[];return[el('section',{className:'wiki'},el('h2',{textContent:'About '+c}),body)]}
+/* IMDb / IAFD icons: shown only when the admin has saved that link for this person */
+const DBS=[['imdb','IMDb','imdb.com'],['iafd','IAFD','iafd.com']];
+function dbLinks(c){const p=P[c]||{};return DBS.filter(([k])=>/^https:\/\//i.test(p[k]||'')).map(([k,label])=>el('a',{className:'db',href:p[k],target:'_blank',rel:'noopener noreferrer',title:label,ariaLabel:label+' – '+c,textContent:label}))}
+const summaryHead=c=>el('h2',{className:'shead'},'Summary',...(c?dbLinks(c):[]));
+function summary(c){const p=P[c]||{},rows=(p.summary||[]).filter(r=>r.k||r.v),text=noSample(p.summaryText);
+ if(!rows.length&&!text)return null;
+ return[summaryHead(c),...(rows.length?[el('table',{className:'meta'},...rows.map(r=>el('tr',{},el('th',{textContent:r.k}),el('td',{textContent:r.v}))))]:[]),...(text?[el('p',{className:'intro',textContent:text})]:[])]}
+function detail(m,after,showTitle,person){const ext=m.ext||'jpg',img=el('img',{className:'big',src:m.url,alt:m.title||'',referrerPolicy:'no-referrer'});
+ const secs=(m.blocks||[]).map(b=>el('div',{className:'sec'},b.h?el('h2',{textContent:b.h}):'',el('p',{},cleanFrag(b.html))));
+ const when=m.added?new Date(m.added).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'Not recorded';
+ const rows=[['File name',(slug(m.title||'')||m.id)+'.'+ext],['Date added',when],['Format',ext.toUpperCase()],['License',m.lic||SITE.lic]];
+ const cs=m.cats||[];
+ return el('div',{className:'dtl fullitem'},...(showTitle?[el('h1',{textContent:m.title})]:[]),img,...(after?[after]:[]),
+  ...(person?(summary(person)||(dbLinks(person).length?[summaryHead(person)]:[])):[summaryHead(),el('table',{className:'meta'},...rows.map(r=>el('tr',{},el('th',{textContent:r[0]}),el('td',{textContent:r[1]}))))]),
+  ...(secs.length?[el('h2',{textContent:'Description'}),...secs]:[]),
+  el('div',{className:'cats'},el('strong',{textContent:'Categories:'}),...(cs.length?cs.map(c=>el('a',{href:'#'+catHash(c),textContent:c,onclick:()=>{$('#pop').close()}})):['none'])))}
+function drawCat(c){const l=I.filter(m=>(m.cats||[]).includes(c)).sort((a,b)=>(b.added||0)-(a.added||0));
+ const back=el('p',{},el('a',{className:'back',href:'#all',textContent:'← All images'})),h=el('h1',{},c+' ',flag(c));
+ if(!l.length){window.reportProblem&&!P[c]&&reportProblem('link',location.hash,'Link opens a page with no images');$('#page').replaceChildren(back,h,...socials(c),...intro(c),...(summary(c)||(dbLinks(c).length?[summaryHead(c)]:[])),el('p',{textContent:'No images in this category yet.'}));return}
+ const main=el('div',{className:'cmain'}),thumbs=el('div',{className:'thumbs',ariaLabel:'All images of '+c});
+ const sel=m=>{main.replaceChildren(detail(m,thumbs,false,c));thumbs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.id===m.id)))};
+ l.forEach(m=>thumbs.append(el('button',{type:'button',title:m.title,ariaLabel:'Show '+m.title,onclick:()=>{const t=thumbs.getBoundingClientRect().top;sel(m);scrollBy(0,thumbs.getBoundingClientRect().top-t)}},el('img',{src:m.thumb||m.url,alt:m.title,loading:'lazy',referrerPolicy:'no-referrer'}))));
+ thumbs.querySelectorAll('button').forEach((b,i)=>b.dataset.id=l[i].id);
+ $('#page').replaceChildren(back,h,...socials(c),...intro(c),el('div',{className:'cpage'},main),...article(c));sel(l[0])}
+const flag=c=>{const k=countryCode((P[c]||{}).country);if(!k)return'';const name=new Intl.DisplayNames(['en'],{type:'region'}).of(k);return el('img',{className:'flag',src:'https://flagcdn.com/'+k.toLowerCase()+'.svg',alt:name+' flag',title:name})};
+/* one card per person; its picture is fixed: the one chosen in admin, else the newest */
+const groups=()=>GalleryCore.groups(I,P);
+function card({key,person,imgs}){const m=imgs.find(x=>x.id===(P[person]||{}).cover)||imgs[0],name=person||m.title,tagEls=[];
+ if(imgs[0]&&imgs[0].added&&Date.now()-imgs[0].added<7*864e5)tagEls.push(el('span',{className:'tag new',textContent:'New'}));
+ if(imgs.some(x=>x.popular))tagEls.push(el('span',{className:'tag popular',textContent:'Popular'}));
+ const tm=imgs.find(x=>x.tag),short=(imgs.find(x=>x.short)||{}).short;
+ if(tm){const t=el('span',{className:'tag',textContent:tm.tag}),c=/^#[0-9a-f]{6}$/i.test(tm.tagColor)?tm.tagColor:'#d9146a',n=parseInt(c.slice(1),16);t.style.background=c;t.style.color=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#111':'#fff';tagEls.push(t)}
+ const f=person?flag(person):'',pic=m?el('img',{src:m.thumb||m.url,alt:m.title,loading:'lazy',decoding:'async',referrerPolicy:'no-referrer'}):el('div',{className:'pic0',textContent:name.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()});
+ const box=el('div',{className:'card',onclick:()=>{if(!person)return pop(m);{location.hash=catHash(person);scrollTo(0,0)}}},el('div',{className:'ph'},el('button',{className:'thumb',type:'button',tabIndex:-1,ariaHidden:'true'},pic),el('div',{className:'tags'},...tagEls)),
+  el('div',{className:'inf'},el('div',{},el('b',{title:name},person?el('a',{className:'nm',href:'#'+catHash(person),textContent:name}):el('a',{className:'nm',href:'#',textContent:name,onclick:e=>{e.preventDefault();e.stopPropagation();pop(m)}})),short?el('div',{className:'d',textContent:short}):''),f?el('span',{className:'open',ariaHidden:'true'},f):''));
+ return box}
+function intro(c){const t=noSample((P[c]||{}).intro);return t?[el('p',{className:'intro',textContent:t})]:[]}
+/* sidebar = countries only (no person names). Clicking a country shows only people of that country. */
+let CF='';const RN=new Intl.DisplayNames(['en'],{type:'region'});
+const cc=p=>countryCode((P[p]||{}).country);
+function setCF(k){CF=k;if(location.hash.slice(1)&&location.hash!=='#all')location.hash='all';else{pg=1;drawHome()}}
+function drawHome(){const q=$('#q').value.trim().toLowerCase(),top=GalleryCore.gallery(I,P).list,base=q?groups():top,
+ cs=[...new Set(base.map(g=>g.person?cc(g.person):'').filter(Boolean))].map(k=>[k,RN.of(k)||k]).sort((a,b)=>a[1].localeCompare(b[1]));
+ if(CF&&!cs.some(x=>x[0]===CF))CF='';
+ $('#catbar').setAttribute('aria-label','Countries');
+ $('#catbar').replaceChildren(el('h3',{textContent:'Countries'}),el('button',{className:'cat all',type:'button',textContent:'All',ariaPressed:String(!CF),onclick:()=>setCF('')}),...cs.map(([k,n])=>el('button',{className:'cat',type:'button',textContent:n,ariaPressed:String(CF===k),onclick:()=>setCF(CF===k?'':k)})));
+ const list=base.filter(g=>(!CF||(g.person&&cc(g.person)===CF))&&((g.person||'').toLowerCase().includes(q)||g.imgs.some(m=>(m.title+' '+(m.short||'')+' '+(m.tag||'')+' '+(g.person||'')).toLowerCase().includes(q)))),
+  pages=Math.max(1,Math.ceil(list.length/PER));if(pg>pages)pg=pages;
+ $('#grid').replaceChildren(...list.slice((pg-1)*PER,pg*PER).map(card));$('#pager').replaceChildren(...buildPager(pg,pages,'all'));
+ $('#empty').textContent=!loaded?'Loading images…':list.length?(q?list.length+' profile'+(list.length>1?'s':'')+' found.':'Showing '+top.length+' selected profile'+(top.length>1?'s':'')+'. Use search to find any other profile.'):q?'No profile matches your search.':'No images yet.'}
+$('#q').oninput=()=>{pg=1;drawHome()};addEventListener('hashchange',route);addEventListener('hashchange',()=>{if(!$('#home').hidden)scrollTo(0,0);const m=$('#main');m&&m.focus({preventScroll:true})});
+function pop(m){popM=m;$('#card').replaceChildren(detail(m,null,true));$('#pop').showModal()}
+$('#x').onclick=e=>{e.stopPropagation();$('#pop').close()};$('#pop').onclick=e=>{if(e.target.id==='pop')$('#pop').close()};
+const EXAMPLES=[];
+const fallback=()=>fetch('data/data.json').then(r=>r.json()).then(d=>{I=(d.images||[]).length?d.images:EXAMPLES}).catch(()=>{I=EXAMPLES}).finally(()=>{loaded=true;route()});
+(async()=>{const cfg=window.FIREBASE_CONFIG;
+ if(cfg&&cfg.projectId){try{
+  const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),{getFirestore,collection,doc,getDocs,getDoc}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+  const db=getFirestore(initializeApp(cfg));getDocs(collection(db,'people')).then(s=>{P={};s.docs.forEach(d=>{const v=d.data();if(v.name)P[v.name]=v});route()}).catch(()=>{});
+  getDoc(doc(db,'site','settings')).then(d=>{if(d.exists()){SITE={...SITE,...d.data()};applySite()}}).catch(()=>{});
+  getDocs(collection(db,'images')).then(s=>{I=s.docs.map(d=>d.data());if(!I.length)I=EXAMPLES;loaded=true;route()}).catch(e=>{window.reportProblem&&reportProblem('firebase','images',e&&e.message);fallback()});return}catch(e){window.reportProblem&&reportProblem('firebase','setup',e&&e.message)}}
+ fallback()})();
