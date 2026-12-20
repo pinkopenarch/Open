@@ -16,6 +16,8 @@ pink-archive/
 │   │   ├── firebase-config.js   # YOUR Firebase web keys (public by design)
 │   │   ├── app.js               # public site logic
 │   │   ├── admin.js             # admin panel logic
+│   │   ├── theme.js             # applies the saved site colours on every page (loaded in <head>)
+│   │   ├── admin-theme.js       # admin "Colours" tab
 │   │   ├── monitor.js           # problem monitor logic
 │   │   ├── reporter.js          # silent error reporter -> Firestore "problems"
 │   │   └── clean.js             # safe-HTML cleaner for articles
@@ -62,12 +64,17 @@ firebase emulators:start --only hosting     # or: npx serve public
   - *Manage images*: edit title, link, categories, license, Popular tag, description (`#` line = heading, blank line = new section).
   - *People pages*: each category is a person: article editor plus Instagram, YouTube, X, Facebook, TikTok, website links (https).
   - *Site text*: site name, footer, default license.
+  - *Colours*: colour codes for the whole site (page, text, cards, borders, header, logo text, footer, links, buttons, gallery card colours, messages). Type a code like `#ff00aa` (3 or 6 digits) or use the picker; the site changes live on that page, and **Save colours** publishes it to every visitor. *Default* resets one colour, *Reset all to default* resets everything. Saved in Firestore `site/theme` (already covered by the rules). If unreadable colours get saved, open `admin.html?theme=default`, press **Save colours**, and the defaults are back.
 - **/monitor.html** (admin only): visitors' browsers silently report broken images and script/database errors to Firestore `problems`. Filter, re-check, copy, mark fixed, or **Scan all images now**.
 
 - **/analytics.html** (admin only):
   - Images per gallery page, per profile and per blog page, with CSV download.
   - *In gallery* tick + *Rank* per profile: the public gallery shows only selected profiles, top 100 (rank 1 first, then newest). If none is selected, the newest 100 are shown.
   - *Delete by file name*: type a file name (or paste the image link) and remove it from the whole site in one click (gallery, profile page, card image, articles, blog posts, problem reports). A JSON backup is downloaded first. The image file itself stays on its original host.
+
+## Fonts and logo
+
+The text font, title font (Georgia) and the bold white site-name logo follow the Home site. They live in `css/style.css` (`--font`, `--head`, and the `header a` rule). Colours are separate: every colour is a CSS variable at the top of `style.css`, and the *Colours* tab overrides them. If you change a default there, change the same value in `DEFS` in `js/theme.js`.
 
 ## Sustainable & accessible design
 
