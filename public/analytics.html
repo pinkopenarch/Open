@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Analytics</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.stat{background:var(--card);border:1px solid #333;border-radius:12px;padding:14px}.stat b{display:block;font-size:28px;font-weight:800;color:#fff}.stat span{font-size:13px;opacity:.75}
+.box{background:var(--card);border:1px solid #333;border-radius:14px;padding:16px;margin:18px 0}.box h2{margin:0 0 6px;font-size:20px}
+.tw{overflow-x:auto}table.at{border-collapse:collapse;width:100%;font-size:15px}.at th,.at td{border-bottom:1px solid #2c2c2c;padding:7px 10px;text-align:left;white-space:nowrap}.at th{background:#1c1c1c;position:sticky;top:0}
+.at td.n{text-align:right}.at .b{display:block;height:8px;border-radius:4px;background:#8ab4f8;min-width:2px}.at input[type=number]{width:70px;padding:4px 6px}
+.at input[type=checkbox]{width:18px;height:18px}
+.dz{border-color:#7a1f3d}.dz .arow{grid-template-columns:90px 1fr;padding:10px 0}.dz .arow>img{width:90px}
+.danger{background:#d9146a;color:#fff;border-color:#d9146a;font-weight:700}
+</style></head><body>
+<header><div class="wrap"><a href="analytics.html">Analytics</a></div></header>
+<main class="adm" style="max-width:1000px">
+<section id="login" hidden><h1>Admin sign in</h1><form id="lf"><label>Email<input id="em" type="email" autocomplete="username" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p><button class="go">Sign in</button></p><p id="lerr" role="alert"></p></form></section>
+<section id="panel" hidden>
+<p class="bar"><span id="who"></span><a href="admin.html">Admin</a><a href="gallery.html" target="_blank" rel="noopener">Gallery</a><button id="out" type="button">Sign out</button></p>
+<p id="msg" role="status"></p>
+<div class="stats" id="stats"></div>
+
+<div class="box dz"><h2>Delete by file name</h2>
+<p><small>Type a file name (like <code>ananya-sharma.jpg</code>, with or without .jpg) or paste the full image link. It is removed from the whole site in one click: gallery, profile page, card image, article and blog text, and problem reports. The picture itself stays on the host it came from; this site only stops showing it. A backup file is downloaded first.</small></p>
+<div class="ab"><input id="dq" type="search" placeholder="File name or image link" autocomplete="off"><label class="chk"><input id="dc" type="checkbox">Also match part of the name</label></div>
+<div id="dres"></div>
+<div class="ab"><button id="dbtn" class="danger" type="button" hidden></button><small id="dnote" role="status"></small></div></div>
+
+<div class="box"><h2>Pages with no or very few images</h2><p><small>Profile pages that have 0, 1 or 2 images. Add images, or remove the profile from the gallery.</small></p>
+<nav class="tabs" id="tn" aria-label="Filter by image count"><button type="button" data-n="-1">All</button><button type="button" data-n="0">0 images</button><button type="button" data-n="1">1 image</button><button type="button" data-n="2">2 images</button></nav>
+<p id="tnote"></p><div class="tw" id="thin" style="max-height:480px;overflow:auto"></div><p class="ab"><button id="tcsv" type="button">Download CSV</button></p></div>
+
+<div class="box"><h2>Images per gallery page</h2><p id="gnote"></p><div class="tw" id="gtab"></div>
+<p class="ab"><button id="gcsv" type="button">Download CSV</button></p></div>
+
+<div class="box"><h2>Images per profile</h2><p><small>Tick “In gallery” to show a profile in the gallery (top 100). Rank 1 shows first; empty = newest first. Saved at once.</small></p>
+<label>Search<input id="pq" type="search" placeholder="Profile name"></label><div class="tw" id="ptab" style="max-height:560px;overflow:auto"></div></div>
+
+<div class="box"><h2>Images per blog page (home page)</h2><div class="tw" id="btab"></div></div>
+</section></main>
+<script src="js/firebase-config.js"></script><script src="js/gallery-core.js"></script><script type="module" src="js/analytics.js"></script></body></html>
